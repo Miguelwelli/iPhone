@@ -13,6 +13,7 @@ enum AES128 {
     static func ecb(key: [UInt8], _ input: [UInt8]) -> [UInt8] {
         precondition(key.count == 16 && input.count % 16 == 0)
         var out = [UInt8](repeating: 0, count: input.count)
+        let outCount = out.count
         var moved = 0
         let status = input.withUnsafeBufferPointer { inBuf in
             out.withUnsafeMutableBufferPointer { outBuf in
@@ -23,7 +24,7 @@ enum AES128 {
                             keyBuf.baseAddress, key.count,
                             nil,
                             inBuf.baseAddress, input.count,
-                            outBuf.baseAddress, out.count,
+                            outBuf.baseAddress, outCount,
                             &moved)
                 }
             }
@@ -41,7 +42,7 @@ enum AES128 {
         var ivMut = iv
         let rc = CCCryptorCreateWithMode(
             CCOperation(encrypt ? kCCEncrypt : kCCDecrypt),
-            CCMode(kCCModeCFB128),
+            CCMode(kCCModeCFB),
             CCAlgorithm(kCCAlgorithmAES128),
             CCPadding(ccNoPadding),
             &ivMut,
@@ -53,16 +54,19 @@ enum AES128 {
         }
         defer { CCCryptorRelease(ref) }
         var moved = 0
+        let outCount = out.count
         if !input.isEmpty {
             _ = input.withUnsafeBufferPointer { inBuf in
                 out.withUnsafeMutableBufferPointer { outBuf in
-                    CCCryptorUpdate(ref, inBuf.baseAddress, input.count, outBuf.baseAddress, out.count, &moved)
+                    CCCryptorUpdate(ref, inBuf.baseAddress, input.count, outBuf.baseAddress, outCount, &moved)
                 }
             }
         }
         var finalMoved = 0
         _ = out.withUnsafeMutableBufferPointer { outBuf in
-            CCCryptorFinal(ref, outBuf.baseAddress + moved, out.count - moved, &finalMoved)
+            if let base = outBuf.baseAddress {
+                CCCryptorFinal(ref, base + moved, outCount - moved, &finalMoved)
+            }
         }
         return out
     }
