@@ -25,7 +25,7 @@ enum TakionPacketType: UInt8 {
 
 enum TakionChunkType: UInt8 {
     case data = 0
-    case init = 1
+    case `init` = 1
     case initAck = 2
     case dataAck = 3
     case cookie = 0xa
