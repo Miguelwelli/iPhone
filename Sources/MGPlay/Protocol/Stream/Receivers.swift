@@ -52,14 +52,14 @@ final class VideoReceiver {
         lastFrameIndex = packet.frameIndex
 
         var frame = frames[packet.frameIndex] ?? PartialFrame()
-        frame.sourceCount = sourceCount
+        frame.sourceCount = Int(sourceCount)
         frame.units[Int(packet.unitIndex)] = Array(packet.data)
         frames[packet.frameIndex] = frame
 
         if frame.units.count == sourceCount {
             frames.removeValue(forKey: packet.frameIndex)
             var assembled = [UInt8]()
-            for i in 0..<sourceCount {
+            for i in 0..<Int(sourceCount) {
                 if let unit = frame.units[i] {
                     assembled.append(contentsOf: unit)
                 } else {
