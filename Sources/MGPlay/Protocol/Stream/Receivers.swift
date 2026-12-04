@@ -60,7 +60,7 @@ final class VideoReceiver {
             frames.removeValue(forKey: packet.frameIndex)
             var assembled = [UInt8]()
             for i in 0..<sourceCount {
-                if let unit = frame.units[i] {
+                if let unit = frame.units[UInt16(i)] {
                     assembled.append(contentsOf: unit)
                 } else {
                     onFrameLost?()
@@ -109,7 +109,7 @@ final class AudioReceiver {
         let unitSize = packet.audioUnitSize
         let sourceCount = packet.audioSourceUnitsCount
         guard unitSize > 0, sourceCount > 0 else { return }
-        guard packet.data.count == unitSize * packet.unitsInFrameTotal else { return }
+        guard packet.data.count == unitSize * Int(packet.unitsInFrameTotal) else { return }
 
         lock.lock()
         let last = lastFrameIndex
