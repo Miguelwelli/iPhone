@@ -34,10 +34,16 @@ final class VideoLayerUIView: UIView {
                                         presentationTimeStamp: lastPresentationTime,
                                         decodeTimeStamp: .invalid)
         lastPresentationTime = CMTimeAdd(lastPresentationTime, CMTime(value: 1, timescale: 60))
+        var formatDescription: CMVideoFormatDescription?
+        let fmtStatus = CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            formatDescriptionOut: &formatDescription)
+        guard fmtStatus == noErr, let formatDescription else { return }
         let status = CMSampleBufferCreateReadyWithImageBuffer(
             allocator: kCFAllocatorDefault,
             imageBuffer: pixelBuffer,
-            formatDescription: nil,
+            formatDescription: formatDescription,
             sampleTiming: &timing,
             sampleBufferOut: &sampleBuffer)
         guard status == noErr, let buffer = sampleBuffer else { return }
