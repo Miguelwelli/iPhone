@@ -53,17 +53,18 @@ enum AES128 {
         }
         defer { CCCryptorRelease(ref) }
         var moved = 0
+        let outCount = out.count
         if !input.isEmpty {
             _ = input.withUnsafeBufferPointer { inBuf in
                 out.withUnsafeMutableBufferPointer { outBuf in
-                    CCCryptorUpdate(ref, inBuf.baseAddress, input.count, outBuf.baseAddress, out.count, &moved)
+                    CCCryptorUpdate(ref, inBuf.baseAddress, input.count, outBuf.baseAddress, outCount, &moved)
                 }
             }
         }
         var finalMoved = 0
         _ = out.withUnsafeMutableBufferPointer { outBuf in
             if let base = outBuf.baseAddress {
-                CCCryptorFinal(ref, base + moved, out.count - moved, &finalMoved)
+                CCCryptorFinal(ref, base + moved, outCount - moved, &finalMoved)
             }
         }
         return out
