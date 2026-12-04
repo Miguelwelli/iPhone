@@ -28,7 +28,7 @@ final class GKCrypt {
         var data = Data([1, index, 0])
         data.append(contentsOf: handshakeKey)
         data.append(contentsOf: [1, 0])
-        let hmac = CryptoSupport.hmacSHA256(key: Data(ecdhSecret), message: data)
+        let hmac = Hashing.hmacSHA256(key: ecdhSecret, message: Array(data))
         guard hmac.count == 32 else { return nil }
         self.keyBase = [UInt8](hmac.prefix(16))
         self.iv = [UInt8](hmac.suffix(16))
@@ -61,7 +61,7 @@ final class GKCrypt {
     static func genGmacKey(index: UInt64, keyBase: [UInt8], iv: [UInt8]) -> [UInt8] {
         var data = Data(keyBase)
         data.append(contentsOf: counterAdd(iv, index &* 44910))
-        let md = CryptoSupport.sha256(data)
+        let md = Hashing.sha256(Array(data))
         var first = [UInt8](md.prefix(16))
         let second = [UInt8](md.suffix(16))
         for i in 0..<16 {
