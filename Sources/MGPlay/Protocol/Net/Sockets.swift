@@ -51,7 +51,7 @@ final class TCPClient {
                 // non-blocking connect with timeout
                 let flags = fcntl(sock, F_GETFL, 0)
                 _ = fcntl(sock, F_SETFL, flags | O_NONBLOCK)
-                let rc = connect(sock, info.pointee.ai_addr, info.pointee.ai_addrlen)
+                let rc = Darwin.connect(sock, info.pointee.ai_addr, info.pointee.ai_addrlen)
                 if rc == 0 {
                     _ = fcntl(sock, F_SETFL, flags)
                     self.fd = sock
