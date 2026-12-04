@@ -25,7 +25,7 @@ enum TakionPacketType: UInt8 {
 
 enum TakionChunkType: UInt8 {
     case data = 0
-    case init = 1
+    case `init` = 1
     case initAck = 2
     case dataAck = 3
     case cookie = 0xa
@@ -97,7 +97,7 @@ final class Takion {
             initPayload.appendUInt16BE(0x64) // outbound streams
             initPayload.appendUInt16BE(0x64) // inbound streams
             initPayload.appendUInt32BE(tagLocal) // initial seq num
-            try sendMessageChunk(tag: 0, keyPos: 0, type: .init, flags: 0, payload: initPayload)
+            try sendMessageChunk(tag: 0, keyPos: 0, type: .`init`, flags: 0, payload: initPayload)
             NSLog("Takion sent init (attempt %d)", attempt + 1)
 
             if let ack = receiveInitAck() {

@@ -185,9 +185,11 @@ final class VideoDecoder {
         guard sbStatus == noErr, let sb = sampleBuffer else { return }
 
         var flagsOut = VTDecodeInfoFlags()
-        let decodeStatus = session.decodeFrame(
-            sb,
-            infoFlagsOut: &flagsOut) { _, status, _, imageBuffer, _, _ in
+        let decodeStatus = VTDecompressionSessionDecodeFrame(
+            session,
+            sampleBuffer: sb,
+            flags: [],
+            infoFlagsOut: &flagsOut) { status, _, imageBuffer, _, _ in
                 guard status == noErr, let image = imageBuffer else { return }
                 emit(image)
             }

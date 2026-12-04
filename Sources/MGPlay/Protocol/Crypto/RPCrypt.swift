@@ -157,7 +157,7 @@ struct RPCrypt {
         var msg = ambassador
         msg.appendU64BE(counter)
         let hmac = Hashing.hmacSHA256(key: hmacKey(), message: msg)
-        return Array(hmac[0..<keySize])
+        return Array(hmac[0..<RPCrypt.keySize])
     }
 
     func crypt(counter: UInt64, _ input: [UInt8], encrypt: Bool) -> [UInt8] {

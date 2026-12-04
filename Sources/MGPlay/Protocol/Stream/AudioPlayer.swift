@@ -106,6 +106,7 @@ final class AudioPlayer {
         guard let converter = converter, let outFormat = outputFormat, let player = playerNode else { return }
 
         let inputBlock: AudioConverterComplexInputDataProc = { _, packetCount, audioBufferList, packetDescriptions, userData in
+            guard let userData = userData else { packetCount.pointee = 0; return noErr }
             let ctx = userData.assumingMemoryBound(to: InputContext.self)
             if ctx.pointee.consumed { packetCount.pointee = 0; return noErr }
             ctx.pointee.consumed = true
@@ -117,9 +118,9 @@ final class AudioPlayer {
             list[0].mDataByteSize = UInt32(ctx.pointee.data.count)
 
             if let pd = packetDescriptions {
-                pd.pointee.mStartOffset = 0
-                pd.pointee.mVariableFramesInPacket = 0
-                pd.pointee.mDataByteSize = UInt32(ctx.pointee.data.count)
+                pd.pointee?.pointee.mStartOffset = 0
+                pd.pointee?.pointee.mVariableFramesInPacket = 0
+                pd.pointee?.pointee.mDataByteSize = UInt32(ctx.pointee.data.count)
             }
             return noErr
         }
