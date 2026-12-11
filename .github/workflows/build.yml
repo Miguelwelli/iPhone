@@ -1,0 +1,60 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - "arena/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selected Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install Rust iOS target
+        run: |
+          rustup target add aarch64-apple-ios
+
+      - name: Download and Build Horizon iOS IPA
+        run: |
+          curl -fL "https://github.com/Miguelwelli/Minecraft-Java-s/releases/download/1.00/Horizon-iPhone-v0.2.97.1.zip" -o horizon.zip
+          unzip -q horizon.zip -d horizon_src
+          cd horizon_src/Horizon-iPhone-v0.2.97
+          chmod +x packaging/ios/package.sh
+          if ! bash packaging/ios/package.sh > build.log 2>&1; then
+            echo "::error::package.sh failed: $(tail -n 30 build.log | tr '\n' ' ')"
+            tail -n 80 build.log
+            exit 1
+          fi
+          IPA_FILE=$(find . -maxdepth 4 -name "*.ipa" | head -n 1)
+          if [ -z "$IPA_FILE" ]; then
+            echo "::error::No .ipa file produced by package.sh"
+            exit 1
+          fi
+          cp "$IPA_FILE" ../../Horizon-iPhone.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-iPhone-IPA
+          path: Horizon-iPhone.ipa
+
+      - name: Publish Public Release IPA (Sem Login)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload horizon-iphone-ipa Horizon-iPhone.ipa --clobber || gh release create horizon-iphone-ipa Horizon-iPhone.ipa \
+            --title "Horizon iPhone IPA (Release)" \
+            --notes "Build automático do Horizon-iPhone-v0.2.97 para iOS (sem assinatura)."
