@@ -33,7 +33,7 @@ jobs:
           unzip -q horizon.zip -d horizon_src
           cd horizon_src/Horizon-iPhone-v0.2.97
           chmod +x packaging/ios/package.sh
-          if ! bash packaging/ios/package.sh device > build.log 2>&1; then
+          if ! HORIZON_IOS_BUNDLE_ID=com.miguelwelli.horizon bash packaging/ios/package.sh device > build.log 2>&1; then
             echo "::error::package.sh failed: $(tail -n 30 build.log | tr '\n' ' ')"
             tail -n 80 build.log
             exit 1
