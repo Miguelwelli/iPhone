@@ -32,12 +32,12 @@ jobs:
           curl -fL "https://github.com/Miguelwelli/Minecraft-Java-s/releases/download/1.00/Horizon-iPhone-v0.2.97.1.zip" -o horizon.zip
           unzip -q horizon.zip -d horizon_src
           cd horizon_src/Horizon-iPhone-v0.2.97
-          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build --manifest-path launcher/Cargo.toml > build.log 2>&1; then
+          if ! cargo build --locked --release --target aarch64-apple-ios --target-dir target/ios-build --manifest-path launcher/Cargo.toml > build.log 2>&1; then
             echo "::error::cargo build failed: $(tail -n 30 build.log | tr '\n' ' ')"
             tail -n 80 build.log
             exit 1
           fi
-          BIN=$(find target/ios-build/aarch64-apple-ios/fast -maxdepth 1 -type f -perm +111 | head -n 1)
+          BIN=$(find target/ios-build/aarch64-apple-ios/release -maxdepth 1 -type f -perm +111 | head -n 1)
           mkdir -p Payload/Horizon.app
           cp "$BIN" Payload/Horizon.app/Horizon
           cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
