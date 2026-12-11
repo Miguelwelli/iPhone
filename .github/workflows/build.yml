@@ -32,16 +32,17 @@ jobs:
           curl -fL "https://github.com/Miguelwelli/Minecraft-Java-s/releases/download/1.00/Horizon-iPhone-v0.2.97.1.zip" -o horizon.zip
           unzip -q horizon.zip -d horizon_src
           cd horizon_src/Horizon-iPhone-v0.2.97
-          if ! cargo build --locked --release --target aarch64-apple-ios --target-dir target/ios-build --manifest-path launcher/Cargo.toml > build.log 2>&1; then
+          export IPHONEOS_DEPLOYMENT_TARGET="16.0"
+          export RUSTFLAGS="-C link-arg=-Wl,-stack_size,0x800000"
+          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build -p horizon-client --bin horizon-client --no-default-features > build.log 2>&1; then
             echo "::error::cargo build failed: $(tail -n 30 build.log | tr '\n' ' ')"
             tail -n 80 build.log
             exit 1
           fi
-          BIN=$(find target/ios-build/aarch64-apple-ios/release -maxdepth 1 -type f -perm +111 | head -n 1)
           mkdir -p Payload/Horizon.app
-          cp "$BIN" Payload/Horizon.app/Horizon
+          install -m 755 target/ios-build/aarch64-apple-ios/fast/horizon-client Payload/Horizon.app/horizon-client
           cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable Horizon" Payload/Horizon.app/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable horizon-client" Payload/Horizon.app/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizon" Payload/Horizon.app/Info.plist || true
           codesign --force --sign - Payload/Horizon.app
           zip -r ../../Horizon-iPhone.ipa Payload
