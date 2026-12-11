@@ -44,8 +44,9 @@ jobs:
           cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable horizon-client" Payload/Horizon.app/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizon" Payload/Horizon.app/Info.plist || true
+          plutil -convert binary1 Payload/Horizon.app/Info.plist
           codesign --force --sign - Payload/Horizon.app
-          zip -r -y -9 ../../Horizon-iPhone.ipa Payload
+          zip -r -y ../../Horizon-iPhone.ipa Payload
           unzip -t ../../Horizon-iPhone.ipa > /dev/null
 
       - name: Upload IPA Artifact
