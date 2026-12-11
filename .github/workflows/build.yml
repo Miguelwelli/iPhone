@@ -32,21 +32,19 @@ jobs:
           curl -fL "https://github.com/Miguelwelli/Minecraft-Java-s/releases/download/1.00/Horizon-iPhone-v0.2.97.1.zip" -o horizon.zip
           unzip -q horizon.zip -d horizon_src
           cd horizon_src/Horizon-iPhone-v0.2.97
-          chmod +x packaging/ios/package.sh
-          sed -i '' '/HORIZON_IOS_PROFILE:?/d; /Perfil de desenvolvimento/d; /security cms/d' packaging/ios/package.sh
-          sed -i '' 's/codesign --force --sign "\$HORIZON_IOS_SIGN_IDENTITY"/codesign --force --sign -/g' packaging/ios/package.sh
-          touch /tmp/dummy.mobileprovision
-          if ! HORIZON_IOS_BUNDLE_ID=com.miguelwelli.horizon HORIZON_IOS_SIGN_IDENTITY="-" HORIZON_IOS_PROFILE=/tmp/dummy.mobileprovision bash packaging/ios/package.sh device > build.log 2>&1; then
-            echo "::error::package.sh failed: $(tail -n 30 build.log | tr '\n' ' ')"
+          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build --manifest-path launcher/Cargo.toml > build.log 2>&1; then
+            echo "::error::cargo build failed: $(tail -n 30 build.log | tr '\n' ' ')"
             tail -n 80 build.log
             exit 1
           fi
-          IPA_FILE=$(find . -maxdepth 4 -name "*.ipa" | head -n 1)
-          if [ -z "$IPA_FILE" ]; then
-            echo "::error::No .ipa file produced by package.sh"
-            exit 1
-          fi
-          cp "$IPA_FILE" ../../Horizon-iPhone.ipa
+          BIN=$(find target/ios-build/aarch64-apple-ios/fast -maxdepth 1 -type f -perm +111 | head -n 1)
+          mkdir -p Payload/Horizon.app
+          cp "$BIN" Payload/Horizon.app/Horizon
+          cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable Horizon" Payload/Horizon.app/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizon" Payload/Horizon.app/Info.plist || true
+          codesign --force --sign - Payload/Horizon.app
+          zip -r ../../Horizon-iPhone.ipa Payload
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
