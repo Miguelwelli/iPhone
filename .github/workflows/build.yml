@@ -45,7 +45,8 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable horizon-client" Payload/Horizon.app/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizon" Payload/Horizon.app/Info.plist || true
           codesign --force --sign - Payload/Horizon.app
-          ditto -c -k --keepParent Payload ../../Horizon-iPhone.ipa
+          zip -r -y -9 ../../Horizon-iPhone.ipa Payload
+          unzip -t ../../Horizon-iPhone.ipa > /dev/null
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
