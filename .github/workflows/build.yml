@@ -33,7 +33,7 @@ jobs:
           unzip -q horizon.zip -d horizon_src
           cd horizon_src/Horizon-iPhone-v0.2.97
           chmod +x packaging/ios/package.sh
-          sed -i '' '/HORIZON_IOS_PROFILE:?/d' packaging/ios/package.sh
+          sed -i '' '/HORIZON_IOS_PROFILE:?/d; /Perfil de desenvolvimento/d; /security cms/d' packaging/ios/package.sh
           sed -i '' 's/codesign --force --sign "\$HORIZON_IOS_SIGN_IDENTITY"/codesign --force --sign -/g' packaging/ios/package.sh
           touch /tmp/dummy.mobileprovision
           if ! HORIZON_IOS_BUNDLE_ID=com.miguelwelli.horizon HORIZON_IOS_SIGN_IDENTITY="-" HORIZON_IOS_PROFILE=/tmp/dummy.mobileprovision bash packaging/ios/package.sh device > build.log 2>&1; then
