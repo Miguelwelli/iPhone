@@ -25,8 +25,7 @@ jobs:
 
       - name: Install xtool
         run: |
-          curl -fsSL https://xtool.sh/install.sh | bash
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          brew install xtool-org/tap/xtool
 
       - name: Build and Package IPA
         run: |
