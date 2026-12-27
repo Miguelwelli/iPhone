@@ -31,6 +31,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/Miguelwelli/horizon-pocket-edition-ios.git horizon_pe
           cd horizon_pe
+          sed -i '' 's/std::hint::black_box(&horizon_mod_package::holder::CAPABILITY);/#[cfg(any(target_os = "linux", target_os = "macos", windows))] std::hint::black_box(\&horizon_mod_package::holder::CAPABILITY);/' crates/horizon-game/src/lib.rs
           export IPHONEOS_DEPLOYMENT_TARGET="16.0"
           export RUSTFLAGS="-C link-arg=-Wl,-stack_size,0x800000"
           if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build -p horizon-game --bin horizon-client --no-default-features > build.log 2>&1; then
