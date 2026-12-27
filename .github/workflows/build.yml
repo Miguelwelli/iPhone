@@ -27,8 +27,20 @@ jobs:
         run: |
           rustup target add aarch64-apple-ios
 
+      - name: Cache Rust iOS build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            horizon_pe/target/ios-build
+          key: ${{ runner.os }}-horizon-pe-ios-${{ hashFiles('.github/workflows/build.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-horizon-pe-ios-
+
       - name: Clone and Build Horizon Pocket Edition iOS IPA
         run: |
+          rm -rf horizon_pe
           git clone --depth 1 https://github.com/Miguelwelli/horizon-pocket-edition-ios.git horizon_pe
           cd horizon_pe
           sed -i '' 's/std::hint::black_box(&horizon_mod_package::holder::CAPABILITY);/#[cfg(any(target_os = "linux", target_os = "macos", windows))] std::hint::black_box(\&horizon_mod_package::holder::CAPABILITY);/' crates/horizon-game/src/lib.rs
@@ -39,8 +51,13 @@ jobs:
             tail -n 80 build.log
             exit 1
           fi
+          BIN=$(find target/ios-build/aarch64-apple-ios -name "horizon-client" -type f -perm +111 | head -n 1)
+          if [ -z "$BIN" ]; then
+            echo "::error::horizon-client binary not found"
+            exit 1
+          fi
           mkdir -p Payload/Horizon.app
-          install -m 755 target/ios-build/aarch64-apple-ios/fast/horizon-client Payload/Horizon.app/horizon-client
+          install -m 755 "$BIN" Payload/Horizon.app/horizon-client
           cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable horizon-client" Payload/Horizon.app/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizonpe" Payload/Horizon.app/Info.plist || true
