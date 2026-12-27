@@ -1,0 +1,63 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - "arena/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Selected Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install Rust iOS target
+        run: |
+          rustup target add aarch64-apple-ios
+
+      - name: Clone and Build Horizon Pocket Edition iOS IPA
+        run: |
+          git clone --depth 1 https://github.com/Miguelwelli/horizon-pocket-edition-ios.git horizon_pe
+          cd horizon_pe
+          export IPHONEOS_DEPLOYMENT_TARGET="16.0"
+          export RUSTFLAGS="-C link-arg=-Wl,-stack_size,0x800000"
+          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build -p horizon-client --bin horizon-client --no-default-features > build.log 2>&1; then
+            echo "::error::cargo build failed: $(tail -n 30 build.log | tr '\n' ' ')"
+            tail -n 80 build.log
+            exit 1
+          fi
+          mkdir -p Payload/Horizon.app
+          install -m 755 target/ios-build/aarch64-apple-ios/fast/horizon-client Payload/Horizon.app/horizon-client
+          cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable horizon-client" Payload/Horizon.app/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizonpe" Payload/Horizon.app/Info.plist || true
+          plutil -convert binary1 Payload/Horizon.app/Info.plist
+          codesign --force --sign - Payload/Horizon.app
+          zip -r -y ../Horizon-Pocket-Edition.ipa Payload
+          unzip -t ../Horizon-Pocket-Edition.ipa > /dev/null
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-Pocket-Edition-IPA
+          path: Horizon-Pocket-Edition.ipa
+
+      - name: Publish Public Release IPA (Sem Login)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload horizon-pocket-edition-ipa Horizon-Pocket-Edition.ipa --clobber || gh release create horizon-pocket-edition-ipa Horizon-Pocket-Edition.ipa \
+            --title "Horizon Pocket Edition IPA (Release)" \
+            --notes "Build automático do Horizon Pocket Edition iOS (sem assinatura)."
