@@ -33,7 +33,7 @@ jobs:
           cd horizon_pe
           export IPHONEOS_DEPLOYMENT_TARGET="16.0"
           export RUSTFLAGS="-C link-arg=-Wl,-stack_size,0x800000"
-          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build -p horizon-client --bin horizon-client --no-default-features > build.log 2>&1; then
+          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build -p horizon-game --bin horizon-client --no-default-features > build.log 2>&1; then
             echo "::error::cargo build failed: $(tail -n 30 build.log | tr '\n' ' ')"
             tail -n 80 build.log
             exit 1
