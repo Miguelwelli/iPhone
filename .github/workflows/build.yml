@@ -34,12 +34,12 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            horizon_pe/target/ios-build
+            target/ios-build
           key: ${{ runner.os }}-horizon-pe-ios-${{ hashFiles('.github/workflows/build.yml') }}
           restore-keys: |
             ${{ runner.os }}-horizon-pe-ios-
 
-      - name: Clone and Build Horizon Pocket Edition iOS IPA
+      - name: Clone and Build Horizon Pocket Edition (Rust iOS)
         run: |
           rm -rf horizon_pe
           git clone --depth 1 https://github.com/Miguelwelli/horizon-pocket-edition-ios.git horizon_pe
@@ -47,25 +47,28 @@ jobs:
           sed -i '' 's/std::hint::black_box(&horizon_mod_package::holder::CAPABILITY);/#[cfg(any(target_os = "linux", target_os = "macos", windows))] std::hint::black_box(\&horizon_mod_package::holder::CAPABILITY);/' crates/horizon-game/src/lib.rs
           export IPHONEOS_DEPLOYMENT_TARGET="16.0"
           export RUSTFLAGS="-C link-arg=-Wl,-stack_size,0x800000"
-          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir target/ios-build -p horizon-game --bin horizon-client --no-default-features > build.log 2>&1; then
+          if ! cargo build --locked --profile fast --target aarch64-apple-ios --target-dir "${{ github.workspace }}/target/ios-build" -p horizon-game --bin horizon-client --no-default-features > build.log 2>&1; then
             echo "::error::cargo build failed: $(tail -n 30 build.log | tr '\n' ' ')"
             tail -n 80 build.log
             exit 1
           fi
-          BIN=$(find target/ios-build/aarch64-apple-ios -name "horizon-client" -type f -perm +111 | head -n 1)
+
+      - name: Package Horizon-Pocket-Edition.ipa
+        run: |
+          BIN=$(find "${{ github.workspace }}/target/ios-build/aarch64-apple-ios" -name "horizon-client" -type f -perm +111 | head -n 1)
           if [ -z "$BIN" ]; then
             echo "::error::horizon-client binary not found"
             exit 1
           fi
           mkdir -p Payload/Horizon.app
           install -m 755 "$BIN" Payload/Horizon.app/horizon-client
-          cp packaging/ios/Info.plist Payload/Horizon.app/Info.plist
+          cp horizon_pe/packaging/ios/Info.plist Payload/Horizon.app/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable horizon-client" Payload/Horizon.app/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.miguelwelli.horizonpe" Payload/Horizon.app/Info.plist || true
           plutil -convert binary1 Payload/Horizon.app/Info.plist
           codesign --force --sign - Payload/Horizon.app
-          zip -r -y ../Horizon-Pocket-Edition.ipa Payload
-          unzip -t ../Horizon-Pocket-Edition.ipa > /dev/null
+          zip -r -y Horizon-Pocket-Edition.ipa Payload
+          unzip -t Horizon-Pocket-Edition.ipa > /dev/null
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
